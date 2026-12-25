@@ -428,3 +428,21 @@ EOF
     [ "$status" -ne 0 ]
     [[ "$output" == *"--force"* ]]
 }
+
+@test "backup is readable only by the owner, even with a custom target" {
+    fake_home="$TESTDIR/fakehome"
+    mkdir -p "$fake_home"
+    "$CTL" new "perm-test"
+    umask 022
+    HOME="$fake_home" run "$CTL" backup "$TESTDIR/new-dir/mybackup.tar.gz"
+    [ "$status" -eq 0 ]
+    [ "$(stat -c %a "$TESTDIR/new-dir/mybackup.tar.gz")" = 600 ]
+
+    # vorhandene Datei mit offenen Rechten
+    echo alt > "$TESTDIR/old.tar.gz"
+    chmod 644 "$TESTDIR/old.tar.gz"
+    HOME="$fake_home" run "$CTL" backup "$TESTDIR/old.tar.gz"
+    [ "$status" -eq 0 ]
+    [ "$(stat -c %a "$TESTDIR/old.tar.gz")" = 600 ]
+    tar -tzf "$TESTDIR/old.tar.gz" >/dev/null
+}
