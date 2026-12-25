@@ -280,7 +280,9 @@ at the next interval), the counter is reset. State per session:
 
 `backup` saves `config/sessions.conf`, `~/.claude.json` (trust state) and
 `~/.claude/` (session transcripts, settings) as a `tar.gz` — intended for a
-quick recovery after rebuilding the container. `restore` overwrites the
+quick recovery after rebuilding the container. The archive contains login
+data and is therefore created readable only by the current user (mode
+`600`), also for a custom target. `restore` overwrites the
 current state completely and therefore requires `--force`; stop running
 sessions with `controller.sh stop` first, otherwise the state can become
 inconsistent.

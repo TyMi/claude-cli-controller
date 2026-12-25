@@ -844,6 +844,7 @@ cmd_supervise() {
 # nach einem Container-Neuaufbau.
 cmd_backup() {
     local dest="${1:-$STATE_DIR/backups/claude-backup-$(date +%Y%m%d-%H%M%S).tar.gz}"
+    umask 077
     mkdir -p "$(dirname "$dest")"
     local sources=()
     [[ -f "$CONFIG_FILE" ]] && sources+=("$CONFIG_FILE")
@@ -854,6 +855,11 @@ cmd_backup() {
         exit 1
     fi
     log INFO "Sichere: ${sources[*]}"
+    # Das Archiv enthält Login-Daten und Transkripte: nur für den eigenen User
+    # lesbar anlegen, bevor tar hineinschreibt. chmod zusätzlich zur umask,
+    # weil eine bereits vorhandene Zieldatei ihre alten Rechte behielte.
+    : > "$dest"
+    chmod 600 "$dest"
     tar -czf "$dest" "${sources[@]}"
     log INFO "Backup geschrieben: $dest ($(du -h "$dest" 2>/dev/null | cut -f1))"
 }
