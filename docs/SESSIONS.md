@@ -253,7 +253,8 @@ mainly for throwaway/test sessions, not for projects with real content.
 ```
 
 `--force` without `--purge-workdir`, as well as unknown options, are
-rejected. `/` and `$HOME` are always refused, even with `--force`. This
+rejected. `/`, `$HOME`, the projects directory itself and every directory
+above them (e.g. `/home`) are always refused, even with `--force`. This
 protects against a typo in the `workdir` field of `sessions.conf` (e.g.
 `/home/user` instead of `/home/user/x`) that would otherwise be executed
 irrevocably via `rm -rf`.

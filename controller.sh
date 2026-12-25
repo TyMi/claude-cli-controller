@@ -697,11 +697,17 @@ cmd_delete() {
         [[ -n "$workdir" ]] && real_workdir="$(realpath -- "$workdir" 2>/dev/null || true)"
         if [[ -z "$real_workdir" || ! -d "$real_workdir" ]]; then
             log WARN "[$name] Workdir existiert nicht (mehr), nichts zu löschen: ${workdir:-<leer>}"
-        elif [[ "$real_workdir" == "/" || "$real_workdir" == "$HOME" ]]; then
-            log ERROR "[$name] '$real_workdir' sieht nach einem kritischen Systempfad aus - Löschen abgelehnt (auch mit --force)."
-            exit 1
         else
-            local real_base; real_base="$(realpath -- "$PROJECTS_BASE_DIR" 2>/dev/null || echo "$PROJECTS_BASE_DIR")"
+            local real_base real_home
+            real_base="$(realpath -- "$PROJECTS_BASE_DIR" 2>/dev/null || echo "$PROJECTS_BASE_DIR")"
+            real_home="$(realpath -- "$HOME" 2>/dev/null || echo "$HOME")"
+            # Auch übergeordnete Verzeichnisse (z.B. /home) ablehnen: "rm -rf"
+            # würde $HOME bzw. alle Projekte mitlöschen. Der angehängte "/"
+            # deckt Gleichheit ab, ohne /home/user mit /home/user2 zu verwechseln.
+            if [[ "$real_workdir" == "/" || "$real_home/" == "$real_workdir/"* || "$real_base/" == "$real_workdir/"* ]]; then
+                log ERROR "[$name] '$real_workdir' ist oder enthält /, \$HOME oder das Projektverzeichnis - Löschen abgelehnt (auch mit --force)."
+                exit 1
+            fi
             if [[ "$real_workdir" != "$real_base"/* && "$force" != "--force" ]]; then
                 log ERROR "[$name] '$real_workdir' liegt außerhalb von PROJECTS_BASE_DIR ('$real_base') - zur Sicherheit abgelehnt. Zum Erzwingen: controller.sh delete $target --purge-workdir --force"
                 exit 1
@@ -908,8 +914,9 @@ Projekte verwalten:
                          bleibt standardmäßig erhalten, --purge-workdir löscht
                          es zusätzlich unwiderruflich. Liegt das Workdir
                          außerhalb von PROJECTS_BASE_DIR, ist zusätzlich
-                         --force nötig (Schutz vor Tippfehlern); "/" und
-                         $HOME werden immer verweigert.
+                         --force nötig (Schutz vor Tippfehlern); "/", $HOME,
+                         das Projektverzeichnis und alles darüber werden
+                         immer verweigert.
 
 Backup:
   backup [ziel.tar.gz]   Sichert $CONFIG_FILE, $CLAUDE_JSON und ~/.claude/
