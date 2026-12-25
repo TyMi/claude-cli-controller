@@ -320,6 +320,25 @@ EOF
 
 # --- delete-Argumente ---
 
+@test "delete --purge-workdir refuses parents of HOME and the projects dir even with --force" {
+    mkdir -p "$TESTDIR/top/user" "$TESTDIR/top/user2"
+    touch "$TESTDIR/top/user/important"
+    # übergeordnet zu HOME, HOME selbst, Projektverzeichnis, übergeordnet zum Projektverzeichnis
+    for dir in "$TESTDIR/top" "$TESTDIR/top/user" "$TESTDIR/projects" "$TESTDIR"; do
+        echo "x1;$dir;;;archived" > "$CLAUDE_CTRL_CONFIG"
+        HOME="$TESTDIR/top/user" run "$CTL" delete x1 --purge-workdir --force
+        [ "$status" -ne 0 ]
+        [[ "$output" == *"Löschen abgelehnt"* ]]
+        [ -f "$TESTDIR/top/user/important" ]
+        [ -d "$TESTDIR/projects" ]
+    done
+    # ähnlicher Name ist kein übergeordnetes Verzeichnis
+    echo "x1;$TESTDIR/top/user2;;;archived" > "$CLAUDE_CTRL_CONFIG"
+    HOME="$TESTDIR/top/user" run "$CTL" delete x1 --purge-workdir --force
+    [ "$status" -eq 0 ]
+    [ ! -d "$TESTDIR/top/user2" ]
+}
+
 @test "delete --force without --purge-workdir is refused, entry kept" {
     run "$CTL" new proja
     run "$CTL" delete 1 --force
